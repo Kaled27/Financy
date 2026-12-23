@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id           String        @id @default(uuid(7))
+  name         String
+  email        String        @unique
+  /// Hash bcrypt, nunca a senha em texto puro.
+  password     String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  categories   Category[]
+  transactions Transaction[]
+}
+
+model Category {
+  id           String        @id @default(uuid(7))
+  title        String
+  description  String?
+  icon         String
+  color        String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+  type         CategoryTransactionType?
+
+  @@index([userId])
+}
+
+/// Vínculo da categoria com o tipo de transação. A chave é só a categoria: um tipo por categoria.
+model CategoryTransactionType {
+  categoryId String          @id
+  category   Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  type       TransactionType
+}
+
+model Transaction {
+  id          String          @id @default(uuid(7))
+  description String
+  type        TransactionType
+  /// Valor em centavos, sempre positivo. O sinal vem de `type`.
+  amount      Int
+  /// Data de calendário, gravada como meia-noite UTC.
+  date        DateTime
+  categoryId  String
+  category    Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([userId, date])
+  @@index([categoryId])
+}
